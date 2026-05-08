@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>JBE Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body class="bg-[#0b0e14] text-white font-sans">
+    <div class="flex min-h-screen">
+        <div class="w-64 bg-gray-900 p-6 space-y-6 border-r border-gray-800">
+            <h2 class="text-2xl font-bold text-blue-500 flex items-center gap-2">
+                <i class="fas fa-shield-alt"></i> JBE ADMIN
+            </h2>
+            <nav class="space-y-2">
+                <button onclick="showTab('dashboard')" class="tab-btn w-full text-left p-3 bg-blue-600 rounded-xl transition">
+                    <i class="fas fa-home mr-2"></i> Dashboard
+                </button>
+                <button onclick="showTab('users')" class="tab-btn w-full text-left p-3 hover:bg-gray-800 rounded-xl transition">
+                    <i class="fas fa-users mr-2"></i> Users
+                </button>
+                <button onclick="showTab('packages')" class="tab-btn w-full text-left p-3 hover:bg-gray-800 rounded-xl transition">
+                    <i class="fas fa-gem mr-2"></i> Packages
+                </button>
+            </nav>
+        </div>
+
+        <div class="flex-1 p-8">
+            <div class="flex justify-between items-center mb-10">
+                <h1 id="tab-title" class="text-3xl font-bold">Dashboard Overview</h1>
+                
+                <div class="relative">
+                    <button onclick="toggleDropdown(event)" class="flex items-center gap-3 bg-gray-800 p-2 rounded-full pr-4 border border-gray-700 hover:bg-gray-700 transition focus:outline-none">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=0D8ABC&color=fff" class="w-10 h-10 rounded-full">
+                        <span>Admin</span>
+                        <i class="fas fa-chevron-down text-xs ml-1"></i>
+                    </button>
+                    <div id="admin-dropdown" class="absolute right-0 mt-2 w-48 bg-gray-800 rounded-xl hidden border border-gray-700 shadow-2xl z-50">
+                        <a href="/logout" class="block p-3 hover:bg-red-600 text-red-400 hover:text-white rounded-xl transition">
+                            <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dashboard" class="tab-content active">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-10">
+                    <div class="bg-gradient-to-br from-blue-600 to-blue-800 p-8 rounded-[2rem] shadow-lg">
+                        <div class="flex justify-between items-start text-white/80">
+                            <p class="text-lg">Total Registered Users</p>
+                            <i class="fas fa-users text-2xl"></i>
+                        </div>
+                        <h3 class="text-5xl font-bold mt-4">{{ user_count }}</h3>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-600 to-purple-800 p-8 rounded-[2rem] shadow-lg">
+                        <div class="flex justify-between items-start text-white/80">
+                            <p class="text-lg">Total Diamond Packages</p>
+                            <i class="fas fa-gem text-2xl"></i>
+                        </div>
+                        <h3 class="text-5xl font-bold mt-4">{{ package_count }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div id="users" class="tab-content">
+                <div class="bg-gray-900 border border-gray-700 rounded-[2rem] overflow-hidden shadow-xl">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-800 text-gray-400">
+                            <tr>
+                                <th class="p-4">Name</th>
+                                <th class="p-4">Email</th>
+                                <th class="p-4">Role</th>
+                                <th class="p-4">Current Balance (MMK)</th> <th class="p-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800">
+                            {% for user in users %}
+                            <tr class="hover:bg-gray-800/50 transition">
+                                <td class="p-4">{{ user.fullname }}</td>
+                                <td class="p-4">{{ user.email }}</td>
+                                <td class="p-4">
+                                    <span class="px-3 py-1 rounded-full text-xs {% if user.role == 'admin' %}bg-red-500/20 text-red-400{% else %}bg-green-500/20 text-green-400{% endif %}">
+                                        {{ user.role.upper() }}
+                                    </span>
+                                </td>
+                                
+                                <td class="p-4">
+                                    <form action="/admin/user/update_balance/{{ user.id }}" method="post" class="flex items-center gap-2">
+                                        <input type="number" name="balance" value="{{ user.balance or 0 }}" 
+                                            class="w-24 bg-gray-800 border border-gray-700 p-2 rounded-lg focus:outline-none focus:border-blue-500 text-sm text-yellow-400 font-bold">
+                                        <button type="submit" class="bg-blue-600/20 text-blue-400 hover:bg-blue-600 hover:text-white p-2 rounded-lg transition" title="Update Balance">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                </td>
+
+                                <td class="p-4 text-center">
+                                    <div class="flex justify-center gap-4">
+                                        <form action="/admin/user/delete/{{ user.id }}" method="post" class="inline" onsubmit="return confirm('ဒီ User ကို ဖျက်မှာ သေချာလား?')">
+                                            <button type="submit" class="text-red-400 hover:text-red-200">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="packages" class="tab-content">
+                <div class="bg-gray-800/50 p-6 rounded-[2rem] border border-gray-700 mb-8">
+                    <h2 class="text-lg font-bold mb-4 text-blue-400">Add New Package</h2>
+                    <form action="/admin/package/create" method="post" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1 ml-1">Diamond Amount</label>
+                            <input type="text" name="amount" placeholder="e.g. 86 Diamonds" class="w-full bg-gray-900 border border-gray-700 p-3 rounded-xl focus:outline-none focus:border-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1 ml-1">Price (MMK)</label>
+                            <input type="text" name="price" placeholder="e.g. 5500" class="w-full bg-gray-900 border border-gray-700 p-3 rounded-xl focus:outline-none focus:border-blue-500" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1 ml-1">Package Image</label>
+                            <input type="file" name="image" accept="image/*" class="w-full bg-gray-900 border border-gray-700 p-2 rounded-xl text-sm file:mr-4 file:py-1 file:px-4 file:rounded-full file:border-0 file:text-xs file:bg-blue-600 file:text-white hover:file:bg-blue-500" required>
+                        </div>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-500 h-[50px] rounded-xl font-bold transition">Add Package</button>
+                    </form>
+                </div>
+
+                <div class="bg-gray-900 border border-gray-700 rounded-[2rem] overflow-hidden shadow-xl">
+                    <table class="w-full text-left">
+                        <thead class="bg-gray-800 text-gray-400">
+                            <tr>
+                                <th class="p-4">Image</th>
+                                <th class="p-4">Package Name</th>
+                                <th class="p-4">Price (MMK)</th>
+                                <th class="p-4 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-800">
+                            {% for pkg in packages %}
+                            <tr class="hover:bg-gray-800/50 transition">
+                                <form action="/admin/package/update/{{ pkg.id }}" method="post" enctype="multipart/form-data">
+                                    <td class="p-4">
+                                        <div class="flex items-center gap-4">
+                                            <img src="{{ pkg.image_url }}" class="w-12 h-12 rounded-lg object-cover bg-gray-800 border border-gray-700" onerror="this.src='https://via.placeholder.com/50'">
+                                            <div class="flex flex-col gap-1">
+                                                <label class="text-[10px] text-gray-500">Change Image:</label>
+                                                <input type="file" name="image" accept="image/*" class="text-[10px] w-32 file:bg-gray-700 file:text-white file:border-0 file:rounded-md">
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="p-4">
+                                        <input type="text" name="amount" value="{{ pkg.amount }}" class="bg-gray-800 border border-gray-700 p-2 rounded-lg w-full focus:border-blue-500 outline-none text-sm">
+                                    </td>
+                                    <td class="p-4">
+                                        <input type="text" name="price" value="{{ pkg.price }}" class="bg-gray-800 border border-gray-700 p-2 rounded-lg w-full focus:border-blue-500 outline-none text-sm">
+                                    </td>
+                                    <td class="p-4">
+                                        <div class="flex justify-center gap-4">
+                                            <button type="submit" class="text-green-400 hover:text-green-200" title="Save Update">
+                                                <i class="fas fa-save text-xl"></i>
+                                            </button>
+                                </form> <form action="/admin/package/delete/{{ pkg.id }}" method="post" class="inline" onsubmit="return confirm('သေချာပါသလား?')">
+                                                <button type="submit" class="text-red-400 hover:text-red-200">
+                                                    <i class="fas fa-trash text-xl"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+{% if request.session.get("flash_msg") %}
+    <div id="flash-data" 
+         data-category="{{ request.session.get('flash_msg').category }}" 
+         data-message="{{ request.session.get('flash_msg').message }}">
+    </div>
+    {% set _ = request.session.pop("flash_msg") %}
+{% endif %}
+
+
+<script>
+    // Tab switching function
+    function showTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        const targetTab = document.getElementById(tabId);
+        if (targetTab) targetTab.classList.add('active');
+
+        const titles = {
+            'dashboard': 'Dashboard Overview',
+            'users': 'User Management',
+            'packages': 'Package Management'
+        };
+        
+        const titleElem = document.getElementById('tab-title');
+        if (titleElem) titleElem.innerText = titles[tabId];
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('bg-blue-600');
+            btn.classList.add('hover:bg-gray-800');
+            // အကယ်၍ tabId နဲ့ btn ရဲ့ onclick ထဲက id တူရင် active style ပေးမယ်
+            if (btn.getAttribute('onclick') && btn.getAttribute('onclick').includes(tabId)) {
+                btn.classList.add('bg-blue-600');
+                btn.classList.remove('hover:bg-gray-800');
+            }
+        });
+    }
+
+    // Dropdown toggle function
+    function toggleDropdown(event) {
+        event.stopPropagation();
+        const dropdown = document.getElementById('admin-dropdown');
+        dropdown.classList.toggle('hidden');
+    }
+
+    // Close dropdown when clicking outside
+    window.onclick = function(event) {
+        const dropdown = document.getElementById('admin-dropdown');
+        if (dropdown && !event.target.closest('.relative')) {
+            if (!dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+        }
+    }
+
+document.addEventListener('DOMContentLoaded', function() {
+    const flashElem = document.getElementById('flash-data');
+    
+    if (flashElem) {
+        const category = flashElem.dataset.category;
+        const message = flashElem.dataset.message;
+
+        Swal.fire({
+            title: category === 'success' ? 'အောင်မြင်ပါသည်' : 'အမှားအယွင်း',
+            text: message,
+            icon: category,
+            background: '#1f2937',
+            color: '#fff',
+            confirmButtonColor: '#2563eb'
+        });
+
+        // Message အလိုက် Tab ပြောင်းပေးခြင်း
+        if (message.toLowerCase().includes("balance") || message.toLowerCase().includes("user")) {
+            showTab('users');
+        } else if (message.toLowerCase().includes("package")) {
+            showTab('packages');
+        }
+    }
+});
+</script>
+</body>
+</html>

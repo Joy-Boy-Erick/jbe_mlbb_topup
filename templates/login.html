@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login | JBE Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #0b0e14; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+    <div class="glass p-8 rounded-[2rem] w-full max-w-md shadow-2xl">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-white mb-2">Welcome Back</h2>
+            <p class="text-gray-400">Login to your JBE account</p>
+        </div>
+
+        <form action="/auth/login" method="post" class="space-y-4">
+            <div>
+                <label class="text-gray-400 text-sm ml-1">Email Address</label>
+                <input type="email" name="username" required class="w-full p-4 mt-1 bg-gray-800/50 border border-gray-700 rounded-2xl text-white outline-none focus:border-blue-500 transition">
+            </div>
+            <div>
+                <label class="text-gray-400 text-sm ml-1">Password</label>
+                <input type="password" name="password" required class="w-full p-4 mt-1 bg-gray-800/50 border border-gray-700 rounded-2xl text-white outline-none focus:border-blue-500 transition">
+            </div>
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-2xl shadow-lg transition duration-300">
+                Sign In
+            </button>
+        </form>
+
+        <div class="relative my-8">
+            <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-gray-700"></div></div>
+            <div class="relative flex justify-center text-sm"><span class="px-2 bg-[#0b0e14] text-gray-500">Or continue with</span></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+            <button class="flex items-center justify-center gap-2 py-3 bg-white/5 border border-gray-700 rounded-xl text-white hover:bg-white/10 transition">
+                <img src="/static/images/google.png" class="w-5 h-5" alt="Google"> Google
+            </button>
+            <button class="flex items-center justify-center gap-2 py-3 bg-white/5 border border-gray-700 rounded-xl text-white hover:bg-white/10 transition">
+                <i class="fab fa-telegram text-blue-400 text-xl"></i> Telegram
+            </button>
+        </div>
+
+        <p class="text-center text-gray-500 mt-8">
+            Don't have an account? <a href="/register" class="text-blue-400 hover:underline">Create Account</a>
+        </p>
+    </div>
+{% if request.session.get('flash_msg') %}
+    {% set flash = request.session.pop('flash_msg') %}
+    <div id="flash-data" 
+         data-type="{{ flash.type }}" 
+         data-text="{{ flash.text }}" 
+         data-title="{{ 'အောင်မြင်သည်!' if flash.type == 'success' else 'မှားယွင်းနေသည်!' }}">
+    </div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // စာမျက်နှာ load ဖြစ်တာနဲ့ flash-data ရှိမရှိ စစ်မယ်
+    document.addEventListener('DOMContentLoaded', function() {
+        const flashData = document.getElementById('flash-data');
+        
+        if (flashData) {
+            const type = flashData.getAttribute('data-type');
+            const text = flashData.getAttribute('data-text');
+            const title = flashData.getAttribute('data-title');
+
+            Swal.fire({
+                title: title,
+                text: text,
+                icon: type, // 'success' သို့မဟုတ် 'error'
+                timer: 3000,
+                showConfirmButton: false,
+                background: '#1f2937',
+                color: '#fff'
+            });
+        }
+    });
+</script>
+</body>
+</html>

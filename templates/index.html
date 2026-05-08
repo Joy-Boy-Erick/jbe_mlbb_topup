@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JBE Top-Up | MLBB Store</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background: #0b0e14; color: white; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.1); }
+        .diamond-card:hover { border-color: #fbbf24; transform: translateY(-5px); transition: all 0.3s; border-width: 1px; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0b0e14; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <nav id="navbar" data-logged-in="{{ 'true' if user else 'false' }}" class="p-4 flex justify-between items-center glass sticky top-0 z-50 px-6 md:px-12">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="location.href='/'">
+            <img src="/static/images/logo.png" alt="JBE Logo" class="w-10 h-10 object-contain rounded-lg">
+            <div class="text-2xl font-bold tracking-tight">
+                <span class="text-yellow-500">JBE</span> <span class="text-white">TOPUP</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            {% if user %}
+                <div class="flex items-center gap-2 bg-gray-800/50 p-1 pr-3 rounded-2xl border border-blue-500/30">
+                    <button onclick="openDepositModal()" class="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center hover:bg-blue-500 transition active:scale-90">
+                        <i class="fas fa-plus text-xs"></i>
+                    </button>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] text-gray-400 font-bold uppercase leading-tight">Balance</span>
+                        <span class="text-sm font-bold text-white">{{ user.balance }} <span class="text-[10px] text-gray-400">MMK</span></span>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <button onclick="toggleDropdown(event)" class="flex items-center gap-2 bg-gray-800 px-4 py-2 rounded-xl border border-gray-700 hover:bg-gray-700 transition active:scale-95">
+                        <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center font-bold text-sm">
+                            {{ user.fullname[0] | upper }}
+                        </div>
+                        <span class="hidden md:inline">{{ user.fullname }}</span>
+                        <i class="fas fa-chevron-down text-xs ml-1"></i>
+                    </button>
+
+                    <div id="profileDropdown" class="hidden absolute right-0 mt-2 w-52 bg-gray-900 border border-gray-700 rounded-xl shadow-2xl overflow-hidden z-50">
+                        <div class="px-4 py-3 border-b border-gray-700 bg-gray-800/50">
+                            <p class="text-xs text-gray-400 uppercase tracking-wider font-bold">Account</p>
+                            <p class="text-sm font-bold text-white truncate">{{ user.email }}</p>
+                        </div>
+                        <button onclick="openDepositModal()" class="w-full text-left px-4 py-3 text-sm hover:bg-gray-800 transition flex items-center gap-2 text-white">
+                            <i class="fas fa-wallet text-blue-400"></i> Deposit Money
+                        </button>
+                        {% if user.role == 'admin' %}
+                        <a href="/admin/dashboard" class="block px-4 py-3 text-sm hover:bg-gray-800 transition text-yellow-500">
+                            <i class="fas fa-user-shield mr-2"></i> Admin Panel
+                        </a>
+                        {% endif %}
+                        <a href="/logout" class="block px-4 py-3 text-sm text-red-400 hover:bg-red-900/20 transition border-t border-gray-700">
+                            <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <button onclick="location.href='/login'" class="bg-blue-600 hover:bg-blue-700 px-6 py-2 rounded-xl flex items-center gap-2 transition font-bold shadow-lg">
+                    <i class="fas fa-user-circle text-xl"></i> Login
+                </button>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto p-6">
+        <h2 class="text-3xl font-bold mb-8"><i class="fas fa-gem text-blue-400 mr-2"></i> Select MLBB Package</h2>
+        
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            {% for p in packages %}
+            <div class="glass p-6 rounded-2xl diamond-card cursor-pointer text-center relative overflow-hidden group">
+                <img src="{{ p.image_url }}" class="h-24 mx-auto mb-4 group-hover:scale-110 transition filter drop-shadow-[0_0_15px_rgba(34,211,238,0.4)]" style="mix-blend-mode: screen; object-fit: contain;">
+                <h3 class="text-xl font-bold text-white">{{ p.amount }} Diamonds</h3>
+                <p class="text-blue-400 mb-4 text-sm font-medium">+ Bonus Included</p>
+                <button onclick="handlePurchase('{{ p.id }}', Number(`{{ p.price }}`))" class="w-full bg-white text-black font-extrabold py-3 rounded-xl hover:bg-yellow-500 transition shadow-lg active:scale-95">
+                    {{ p.price }} MMK
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div id="purchaseModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4">
+        <div class="glass max-w-md w-full p-8 rounded-3xl border border-gray-700">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-yellow-500">Confirm Order</h3>
+                <button onclick="closeModal('purchaseModal')" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="space-y-4">
+                <input type="text" id="game_id" placeholder="User ID" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                <input type="text" id="server_id" placeholder="Server ID" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 outline-none focus:border-blue-500">
+                
+                <div id="validationResult" class="hidden p-4 rounded-xl bg-blue-900/20 border border-blue-800/30">
+                    <p class="text-xs text-blue-400 uppercase font-bold">In-game Name</p>
+                    <p id="ingameName" class="text-white font-bold text-lg">-</p>
+                </div>
+                
+                <button id="validateBtn" onclick="validateAccount()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-xl font-bold transition">Validate Account</button>
+                <button id="confirmPurchaseBtn" onclick="submitOrder()" class="hidden w-full bg-green-600 hover:bg-green-700 py-3 rounded-xl font-bold transition">Confirm & Pay</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="depositModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-[100] flex items-center justify-center p-4">
+        <div class="glass max-w-lg w-full p-8 rounded-3xl border border-gray-700 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-blue-400"><i class="fas fa-wallet mr-2"></i> Deposit Money</h3>
+                <button onclick="closeModal('depositModal')" class="text-gray-400 hover:text-white"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div class="bg-blue-600/10 border border-blue-500/20 p-4 rounded-2xl mb-6 text-sm">
+                <div class="flex justify-between mb-2"><span>Kpay / AYApay:</span> <span class="font-bold">09 123 456 789</span></div>
+                <div class="flex justify-between"><span>Name:</span> <span class="font-bold">U JBE ADMIN</span></div>
+            </div>
+
+            <form id="depositForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm text-gray-300 mb-1">Top-up Amount (MMK)</label>
+                    <input type="number" name="amount" required placeholder="5000" class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-3 focus:border-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-300 mb-1">Transfer Screenshot</label>
+                    <div class="relative border-2 border-dashed border-gray-700 rounded-xl p-4 text-center hover:border-blue-500 transition">
+                        <input type="file" name="screenshot" id="screenshotInput" accept="image/*" required class="absolute inset-0 opacity-0 cursor-pointer" onchange="previewImage(event)">
+                        <div id="uploadPlaceholder">
+                            <i class="fas fa-cloud-upload-alt text-2xl text-gray-500 mb-2"></i>
+                            <p class="text-xs text-gray-400">Click to upload screenshot</p>
+                        </div>
+                        <div id="imagePreviewContainer" class="hidden flex flex-col items-center">
+                            <img id="imagePreview" src="#" class="max-h-40 rounded-lg border border-gray-600 mb-2">
+                            <span id="fileNameDisplay" class="text-[10px] text-blue-400"></span>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-xl font-bold text-lg transition">Submit Deposit</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        const isLoggedIn = document.getElementById('navbar').getAttribute('data-logged-in') === 'true';
+        let selectedPackageId = null;
+        let validationToken = null; // UniPin flow အတွက် token သိမ်းရန်
+
+        function toggleDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('profileDropdown').classList.toggle('hidden');
+        }
+
+        window.onclick = () => document.getElementById('profileDropdown').classList.add('hidden');
+
+        function openDepositModal() {
+            if (!isLoggedIn) { window.location.href = "/login"; return; }
+            document.getElementById('depositModal').classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+            if(id === 'purchaseModal') {
+                // Modal ပိတ်ရင် data တွေ reset လုပ်မယ်
+                document.getElementById('game_id').value = '';
+                document.getElementById('server_id').value = '';
+                document.getElementById('validationResult').classList.add('hidden');
+                document.getElementById('confirmPurchaseBtn').classList.add('hidden');
+                document.getElementById('validateBtn').classList.remove('hidden');
+                document.getElementById('validateBtn').disabled = false;
+                document.getElementById('validateBtn').innerText = 'Validate Account';
+                validationToken = null;
+            }
+        }
+
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreviewContainer').classList.remove('hidden');
+                    document.getElementById('uploadPlaceholder').classList.add('hidden');
+                    document.getElementById('fileNameDisplay').innerText = file.name;
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function handlePurchase(pkgId, price) {
+            
+            if (!isLoggedIn) { window.location.href = "/login"; return; }
+            selectedPackageId = pkgId;
+            document.getElementById('purchaseModal').classList.remove('hidden');
+        }
+
+        // --- Game Account Validation ---
+        // --- Game Account Validation (Modified for Testing) ---
+    async function validateAccount() {
+    const gameId = document.getElementById('game_id').value;
+    const serverId = document.getElementById('server_id').value;
+    
+    if(!gameId || !serverId) {
+        return Swal.fire('Error', 'User ID နဲ့ Server ID ဖြည့်ပါ', 'error');
+    }
+
+    const btn = document.getElementById('validateBtn');
+    btn.innerText = 'Validating...';
+    btn.disabled = true;
+
+    // API မရသေးခင် Mock Data ဖြင့် စမ်းသပ်ရန်အပိုင်း
+    setTimeout(async () => {
+        // စမ်းသပ်ဖို့အတွက် Default ID သတ်မှတ်ခြင်း
+        const testGameId = "12345678";
+        const testServerId = "1234";
+
+        if (gameId === testGameId && serverId === testServerId) {
+            // အောင်မြင်တဲ့အခြေအနေ (Mock Response)
+            document.getElementById('ingameName').innerText = "JBE Test Account"; 
+            validationToken = "mock_token_12345"; // Backend ကို ပို့မယ့် dummy token
+            
+            document.getElementById('validationResult').classList.remove('hidden');
+            document.getElementById('confirmPurchaseBtn').classList.remove('hidden');
+            btn.classList.add('hidden');
+        } else {
+            // ရှာမတွေ့တဲ့အခြေအနေ
+            Swal.fire('Error', 'User ရှာမတွေ့ပါ။ (Test ID: 12345678, Server: 1234 ကို သုံးကြည့်ပါ)', 'error');
+            btn.innerText = 'Validate Account';
+            btn.disabled = false;
+        }
+    }, 1000); // 1 စက္ကန့် စောင့်ခိုင်းထားတာက Real API ခေါ်သလို ပုံစံမျိုးဖြစ်အောင်ပါ
+}
+        // --- Order Submission (Confirm & Pay) ---
+        async function submitOrder() {
+            if (!selectedPackageId || !validationToken) return;
+
+            Swal.fire({ 
+                title: 'Processing Order...', 
+                allowOutsideClick: false, 
+                didOpen: () => Swal.showLoading() 
+            });
+
+            try {
+                const response = await fetch('/api/confirm-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        package_id: selectedPackageId,
+                        validation_token: validationToken,
+                        game_id: document.getElementById('game_id').value,
+                        server_id: document.getElementById('server_id').value
+                    })
+                });
+                const result = await response.json();
+                
+                if (result.success) {
+                    Swal.fire('Success', 'Diamonds ဝယ်ယူမှု အောင်မြင်ပါသည်။', 'success')
+                    .then(() => location.reload()); // Balance update သိသာအောင် reload လုပ်ခြင်း
+                } else {
+                    Swal.fire('Error', result.message, 'error');    
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Connection Error', 'error');
+            }
+        }
+
+        // --- Deposit Form Submission ---
+        document.getElementById('depositForm').onsubmit = async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            closeModal('depositModal');
+
+            Swal.fire({ title: 'Processing...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+            try {
+                const response = await fetch('/api/deposit', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if (result.status === 'success') {
+                    Swal.fire('Success', 'Deposit Request ပို့ပြီးပါပြီ။ Admin က ၅ မိနစ်အတွင်း အတည်ပြုပေးပါလိမ့်မယ်။', 'success');
+                    this.reset();
+                    document.getElementById('imagePreviewContainer').classList.add('hidden');
+                    document.getElementById('uploadPlaceholder').classList.remove('hidden');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            } catch (error) {
+                Swal.fire('Error', 'Connection Error', 'error');
+            }
+        };
+    </script>
+</body>
+</html>
